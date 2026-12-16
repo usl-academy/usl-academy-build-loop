@@ -34,6 +34,10 @@ Kept on purpose: USL Academy branding and the course loop map in build-loop, the
 workspace name, and the "also read when present" lines for competitor-landscape.md and
 pricing-strategy.md, which are inert without those files.
 
+## Commit record hook, 2026-12-15
+
+Every commit now includes this file, and a decision entry or a `Decision: none` line. A git hook checks it (`.githooks/commit-msg`, 2026-12-15).
+
 ## Installation
 
 This repository is for other people to install. The user decided on 2026-10-25 not to install it on
