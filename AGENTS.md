@@ -10,6 +10,8 @@ Installed skills should link to the source packages in this repository.
 - `context/decisions.md`, with a dated entry and the reason, if a choice was made, changed
   or reversed. If none was, put `Decision: none` on its own line in the commit message.
   Never use it to skip a real decision, and never invent a reason: ask.
+- The message names who did the work, one line each: `Agent: Claude Code`, `Agent: Codex`,
+  `Agent: Antigravity` or `Agent: none`.
 
 The hook runs only where it is turned on. At the start of a session, if
 `git config core.hooksPath` prints nothing, run `git config core.hooksPath .githooks`.
