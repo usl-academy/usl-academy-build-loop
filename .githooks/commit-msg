@@ -1,0 +1,73 @@
+#!/bin/sh
+# Commit record: every commit updates this project's state and decisions.
+#
+#   1. context/state.md is part of the commit.
+#   2. context/decisions.md is part of the commit, or the message has a line
+#      "Decision: none".
+#
+# Merges, rebases, cherry-picks, message-only changes and context-only commits pass.
+# Bypass once, for a rare mechanical commit: SKIP_STATE=1 git commit ...
+# Source: USL project-initializer skill, assets/githooks/commit-msg
+
+CONTEXT_DIR="context"
+STATE_LIMIT=200
+
+[ "$SKIP_STATE" = "1" ] && exit 0
+
+for marker in MERGE_HEAD CHERRY_PICK_HEAD rebase-merge rebase-apply; do
+  [ -e "$(git rev-parse --git-path "$marker")" ] && exit 0
+done
+
+state="$CONTEXT_DIR/state.md"
+decisions="$CONTEXT_DIR/decisions.md"
+
+changed() { git -c core.quotepath=off diff --cached --name-only --no-renames "$@"; }
+
+outside=$(changed | while IFS= read -r file; do
+  case "$file" in "$CONTEXT_DIR"/*) ;; *) echo "$file" ;; esac
+done)
+[ -z "$outside" ] && exit 0
+
+# A deleted file is not an update.
+kept=$(changed --diff-filter=d)
+has() { printf '%s\n' "$kept" | grep -qxF "$1"; }
+
+need_state=""
+need_decision=""
+has "$state" || need_state=1
+has "$decisions" ||
+  grep -qiE '^[[:space:]]*decision:[[:space:]]*none([^[:alnum:]]|$)' "$1" ||
+  need_decision=1
+
+if [ -n "$need_state$need_decision" ]; then
+  {
+    echo ""
+    echo "Commit blocked: the project record is not up to date."
+    if [ -n "$need_state" ]; then
+      echo ""
+      echo "  $state is not in this commit."
+      echo "    Make it true as of this commit: what is built, in progress, next, blockers."
+      echo "    Edit the lines that changed. Do not just add a new entry at the end."
+    fi
+    if [ -n "$need_decision" ]; then
+      echo ""
+      echo "  No decision recorded. Do one of these:"
+      echo "    - A choice was made, changed or reversed: add a dated entry to"
+      echo "      $decisions with the reason, and what it replaces."
+      echo "      If nobody gave the reason, ask or say so. Never invent one."
+      echo "    - No choice was made: add this line to the commit message:"
+      echo "      Decision: none"
+    fi
+    echo ""
+    echo "Stage the files and commit again. To bypass once: SKIP_STATE=1 git commit ..."
+    echo ""
+  } >&2
+  exit 1
+fi
+
+lines=$(git show ":$state" | wc -l | tr -d ' ')
+if [ "$lines" -gt "$STATE_LIMIT" ]; then
+  echo "Note: $state is $lines lines. It is read at the start of every session, so move" >&2
+  echo "finished work to $CONTEXT_DIR/state-archive.md and keep it under $STATE_LIMIT." >&2
+fi
+exit 0
