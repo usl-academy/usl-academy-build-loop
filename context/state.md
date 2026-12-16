@@ -38,6 +38,9 @@ pricing-strategy.md, which are inert without those files.
 
 Every commit now includes this file, and a decision entry or a `Decision: none` line. A git hook checks it (`.githooks/commit-msg`, 2026-12-15).
 
+Commit hook updated (2026-12-16): the first version could not run on a Mac and refused every commit
+there. It now also asks who did the work, with an `Agent:` line.
+
 ## Installation
 
 This repository is for other people to install. The user decided on 2026-10-25 not to install it on
